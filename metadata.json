@@ -1,0 +1,6 @@
+{
+  "name": "Nama Kamu, desainer grafis",
+  "description": "Desainer grafis untuk band, brand, dan acara. Poster, cover album, merch, dan identitas visual.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

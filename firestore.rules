@@ -1,0 +1,280 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny all reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        ('email' in request.auth.token &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'improvemomento@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidImageFrame(f) {
+      return f is map &&
+        f.keys().hasOnly(['zoom', 'posX', 'posY', 'fit', 'aspect']) &&
+        f.zoom is number && f.zoom >= 50 && f.zoom <= 250 &&
+        f.posX is number && f.posY is number &&
+        f.fit in ['cover', 'contain'] &&
+        f.aspect in ['4/5', '1/1', '3/4', '4/3', '16/9'];
+    }
+
+    function isValidFontRange(v, minVal, maxVal) {
+      return v is number && v >= minVal && v <= maxVal;
+    }
+
+    function isValidSiteFontSizes(fs) {
+      return fs is map &&
+        fs.keys().hasOnly([
+          'brand', 'heroTitle', 'heroTagline', 'statusText', 'ctaText', 'footerText',
+          'worksHeading', 'worksSubheading', 'videosHeading', 'videosSubheading',
+          'servicesHeading', 'servicesSubheading', 'aboutHeading', 'aboutBody',
+          'bandHeading', 'bandBody', 'benchHeading', 'benchSubheading',
+          'contactHeading', 'contactSubheading', 'contactEmail'
+        ]) &&
+        fs.brand is number && fs.brand >= 10 && fs.brand <= 260 &&
+        fs.heroTitle is number && fs.heroTitle >= 10 && fs.heroTitle <= 260;
+    }
+
+    function isValidSiteKeys(data) {
+      return data.keys().hasOnly([
+        'brandName', 'heroLine1', 'heroLine2', 'heroTagline', 'heroImageUrl',
+        'heroImageSize', 'heroImageAlign', 'heroImageAspect', 'heroFrame',
+        'statusText', 'showStatus',
+        'primaryCta', 'secondaryCta', 'worksHeading', 'worksSubheading',
+        'worksLayout', 'worksCardSize',
+        'videosHeading', 'videosSubheading',
+        'servicesHeading', 'servicesSubheading', 'services',
+        'benchHeading', 'benchSubheading', 'moodCards',
+        'bandHeading', 'bandDescription', 'spotifyUrl',
+        'aboutHeading', 'aboutParagraph1', 'aboutParagraph2', 'profileImageUrl',
+        'profileImageSize', 'profileImageAlign', 'profileFrame', 'stats',
+        'contactHeading', 'contactSubheading', 'contactEmail', 'projectNeeds',
+        'instagramUrl', 'behanceUrl', 'footerText', 'fontSizes', 'updatedAt'
+      ]);
+    }
+
+    function isValidSiteHeroAndWorks(data) {
+      return data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 60 &&
+      data.heroLine1 is string && data.heroLine1.size() >= 1 && data.heroLine1.size() <= 24 &&
+      data.heroLine2 is string && data.heroLine2.size() <= 24 &&
+      data.heroTagline is string && data.heroTagline.size() <= 240 &&
+      data.heroImageUrl is string && data.heroImageUrl.size() <= 300 &&
+      data.heroImageSize is number && data.heroImageSize >= 140 && data.heroImageSize <= 560 &&
+      data.heroImageAlign in ['left', 'right'] &&
+      data.heroImageAspect in ['4/5', '1/1', '3/4', '4/3', '16/9'] &&
+      isValidImageFrame(data.heroFrame) &&
+      data.statusText is string &&
+      data.showStatus is bool &&
+      data.primaryCta is string &&
+      data.secondaryCta is string &&
+      data.worksHeading is string &&
+      data.worksSubheading is string && data.worksSubheading.size() <= 260 &&
+      data.worksLayout in ['showcase', 'grid', 'list'] &&
+      data.worksCardSize in ['sm', 'md', 'lg'] &&
+      data.videosHeading is string &&
+      data.videosSubheading is string && data.videosSubheading.size() <= 260;
+    }
+
+    function isValidSiteStudioAndContact(data) {
+      return data.servicesHeading is string &&
+      data.servicesSubheading is string && data.servicesSubheading.size() <= 260 &&
+      data.services is list && data.services.size() <= 12 &&
+      (data.services.size() == 0 || data.services[0] is map) &&
+      data.benchHeading is string &&
+      data.benchSubheading is string && data.benchSubheading.size() <= 260 &&
+      data.moodCards is list && data.moodCards.size() <= 12 &&
+      (data.moodCards.size() == 0 || data.moodCards[0] is map) &&
+      data.bandHeading is string && data.bandHeading.size() <= 120 &&
+      data.bandDescription is string && data.bandDescription.size() <= 320 &&
+      data.spotifyUrl is string && data.spotifyUrl.size() <= 300 &&
+      data.aboutHeading is string &&
+      data.aboutParagraph1 is string && data.aboutParagraph1.size() <= 1000 &&
+      data.aboutParagraph2 is string && data.aboutParagraph2.size() <= 1000 &&
+      data.profileImageUrl is string && data.profileImageUrl.size() <= 300 &&
+      data.profileImageSize is number && data.profileImageSize >= 160 && data.profileImageSize <= 560 &&
+      data.profileImageAlign in ['left', 'right'] &&
+      isValidImageFrame(data.profileFrame) &&
+      data.stats is list && data.stats.size() <= 6 &&
+      (data.stats.size() == 0 || data.stats[0] is map) &&
+      data.contactHeading is string &&
+      data.contactSubheading is string && data.contactSubheading.size() <= 260 &&
+      data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 120 &&
+      data.projectNeeds is list && data.projectNeeds.size() <= 12 &&
+      (data.projectNeeds.size() == 0 || data.projectNeeds[0] is string) &&
+      data.instagramUrl is string && data.instagramUrl.size() <= 300 &&
+      data.behanceUrl is string && data.behanceUrl.size() <= 300 &&
+      data.footerText is string && data.footerText.size() >= 1 && data.footerText.size() <= 80 &&
+      isValidSiteFontSizes(data.fontSizes) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return isValidSiteHeroAndWorks(data) &&
+        isValidSiteStudioAndContact(data);
+    }
+
+    function isValidWork(data) {
+      return data.keys().hasAll([
+        'title', 'category', 'year', 'client', 'role', 'result',
+        'description', 'artClass', 'imageUrl', 'displaySize', 'displayAlign',
+        'mediaFrame', 'titleSize', 'descSize', 'order', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'category', 'year', 'client', 'role', 'result',
+        'description', 'artClass', 'imageUrl', 'displaySize', 'displayAlign',
+        'mediaFrame', 'titleSize', 'descSize', 'order', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+      data.year is string && data.year.size() >= 1 && data.year.size() <= 16 &&
+      data.client is string && data.client.size() >= 1 && data.client.size() <= 100 &&
+      data.role is string && data.role.size() >= 1 && data.role.size() <= 120 &&
+      data.result is string && data.result.size() >= 1 && data.result.size() <= 120 &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 1200 &&
+      data.artClass is string && data.artClass.size() == 2 && data.artClass.matches('^a[0-5]$') &&
+      data.imageUrl is string && data.imageUrl.size() <= 300 &&
+      data.displaySize in ['sm', 'md', 'lg'] &&
+      data.displayAlign in ['left', 'right'] &&
+      isValidImageFrame(data.mediaFrame) &&
+      isValidFontRange(data.titleSize, 18, 84) &&
+      isValidFontRange(data.descSize, 12, 32) &&
+      data.order is number && data.order >= 0 && data.order <= 10000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidVideo(data) {
+      return data.keys().hasAll([
+        'title', 'youtubeUrl', 'youtubeId', 'category', 'year', 'client',
+        'description', 'titleSize', 'descSize', 'order', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title', 'youtubeUrl', 'youtubeId', 'category', 'year', 'client',
+        'description', 'titleSize', 'descSize', 'order', 'createdAt', 'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+      data.youtubeUrl is string && data.youtubeUrl.size() >= 10 && data.youtubeUrl.size() <= 300 &&
+      data.youtubeUrl.matches('^https://(www\\.|m\\.|music\\.)?(youtube\\.com|youtu\\.be|youtube-nocookie\\.com)/.+$') &&
+      data.youtubeId is string && data.youtubeId.size() == 11 &&
+      data.youtubeId.matches('^[a-zA-Z0-9_\\-]{11}$') &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+      data.year is string && data.year.size() >= 1 && data.year.size() <= 16 &&
+      data.client is string && data.client.size() >= 1 && data.client.size() <= 100 &&
+      data.description is string && data.description.size() >= 1 && data.description.size() <= 1200 &&
+      isValidFontRange(data.titleSize, 16, 64) &&
+      isValidFontRange(data.descSize, 12, 32) &&
+      data.order is number && data.order >= 0 && data.order <= 10000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Startup connection validation endpoint
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Singleton portfolio configuration
+    match /portfolio/{docId} {
+      allow get: if isValidId(docId) && docId == 'site';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'site' &&
+        isAdmin() &&
+        isValidSiteKeys(incoming()) &&
+        isValidSiteConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(docId) && docId == 'site' &&
+        isAdmin() &&
+        isValidSiteConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brandName', 'heroLine1', 'heroLine2', 'heroTagline', 'heroImageUrl',
+          'heroImageSize', 'heroImageAlign', 'heroImageAspect', 'heroFrame',
+          'statusText', 'showStatus',
+          'primaryCta', 'secondaryCta', 'worksHeading', 'worksSubheading',
+          'worksLayout', 'worksCardSize',
+          'videosHeading', 'videosSubheading',
+          'servicesHeading', 'servicesSubheading', 'services',
+          'benchHeading', 'benchSubheading', 'moodCards',
+          'bandHeading', 'bandDescription', 'spotifyUrl',
+          'aboutHeading', 'aboutParagraph1', 'aboutParagraph2', 'profileImageUrl',
+          'profileImageSize', 'profileImageAlign', 'profileFrame', 'stats',
+          'contactHeading', 'contactSubheading', 'contactEmail', 'projectNeeds',
+          'instagramUrl', 'behanceUrl', 'footerText', 'fontSizes', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Portfolio projects
+    match /works/{workId} {
+      allow get: if isValidId(workId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(workId) &&
+        isValidWork(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(workId) &&
+        isValidWork(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'year', 'client', 'role', 'result',
+          'description', 'artClass', 'imageUrl', 'displaySize', 'displayAlign',
+          'mediaFrame', 'titleSize', 'descSize', 'order', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(workId);
+    }
+
+    // YouTube video gallery items
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(videoId) &&
+        isValidVideo(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(videoId) &&
+        isValidVideo(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'youtubeUrl', 'youtubeId', 'category', 'year', 'client',
+          'description', 'titleSize', 'descSize', 'order', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(videoId);
+    }
+
+    // Admin role records
+    match /admins/{uid} {
+      allow get: if isVerified() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

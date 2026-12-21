@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Singleton CMS configuration for the graphic designer portfolio website.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "heroLine1": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "heroLine2": { "type": "string", "minLength": 0, "maxLength": 24 },
+        "heroTagline": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "heroImageUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "heroImageSize": { "type": "number" },
+        "heroImageAlign": { "type": "string", "enum": ["left", "right"] },
+        "heroImageAspect": { "type": "string", "enum": ["4/5", "1/1", "3/4", "4/3", "16/9"] },
+        "heroFrame": {
+          "type": "object",
+          "description": "Hero portrait frame zoom (50-250%), position (0-100%), fit (cover|contain), and aspect ratio."
+        },
+        "statusText": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "showStatus": { "type": "boolean" },
+        "primaryCta": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "secondaryCta": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "worksHeading": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "worksSubheading": { "type": "string", "minLength": 0, "maxLength": 260 },
+        "worksLayout": { "type": "string", "enum": ["showcase", "grid", "list"] },
+        "worksCardSize": { "type": "string", "enum": ["sm", "md", "lg"] },
+        "videosHeading": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "videosSubheading": { "type": "string", "minLength": 0, "maxLength": 260 },
+        "servicesHeading": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "servicesSubheading": { "type": "string", "minLength": 0, "maxLength": 260 },
+        "services": { "type": "array", "description": "Up to 12 service entries." },
+        "benchHeading": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "benchSubheading": { "type": "string", "minLength": 0, "maxLength": 260 },
+        "moodCards": { "type": "array", "description": "Up to 12 interactive moodboard cards." },
+        "bandHeading": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "bandDescription": { "type": "string", "minLength": 0, "maxLength": 320 },
+        "spotifyUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "aboutHeading": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "aboutParagraph1": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "aboutParagraph2": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "profileImageUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "profileImageSize": { "type": "number" },
+        "profileImageAlign": { "type": "string", "enum": ["left", "right"] },
+        "profileFrame": {
+          "type": "object",
+          "description": "Studio profile frame zoom (50-250%), position (0-100%), fit (cover|contain), and aspect ratio."
+        },
+        "stats": { "type": "array", "description": "Up to 6 statistic entries." },
+        "contactHeading": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "contactSubheading": { "type": "string", "minLength": 0, "maxLength": 260 },
+        "contactEmail": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "projectNeeds": { "type": "array", "description": "Up to 12 selectable brief categories." },
+        "instagramUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "behanceUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "footerText": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "fontSizes": {
+          "type": "object",
+          "description": "Custom px typography scales for every site-wide heading, body, and label field."
+        },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "brandName",
+        "heroLine1",
+        "heroLine2",
+        "heroTagline",
+        "heroImageUrl",
+        "heroImageSize",
+        "heroImageAlign",
+        "heroImageAspect",
+        "heroFrame",
+        "statusText",
+        "showStatus",
+        "primaryCta",
+        "secondaryCta",
+        "worksHeading",
+        "worksSubheading",
+        "worksLayout",
+        "worksCardSize",
+        "videosHeading",
+        "videosSubheading",
+        "servicesHeading",
+        "servicesSubheading",
+        "services",
+        "benchHeading",
+        "benchSubheading",
+        "moodCards",
+        "bandHeading",
+        "bandDescription",
+        "spotifyUrl",
+        "aboutHeading",
+        "aboutParagraph1",
+        "aboutParagraph2",
+        "profileImageUrl",
+        "profileImageSize",
+        "profileImageAlign",
+        "profileFrame",
+        "stats",
+        "contactHeading",
+        "contactSubheading",
+        "contactEmail",
+        "projectNeeds",
+        "instagramUrl",
+        "behanceUrl",
+        "footerText",
+        "fontSizes",
+        "updatedAt"
+      ]
+    },
+    "WorkItem": {
+      "title": "WorkItem",
+      "description": "Portfolio project and case study entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "year": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "client": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "result": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "artClass": { "type": "string", "pattern": "^a[0-5]$" },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "displaySize": { "type": "string", "enum": ["sm", "md", "lg"] },
+        "displayAlign": { "type": "string", "enum": ["left", "right"] },
+        "mediaFrame": { "type": "object", "description": "Image crop/zoom/fit/aspect frame settings." },
+        "titleSize": { "type": "number" },
+        "descSize": { "type": "number" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "category",
+        "year",
+        "client",
+        "role",
+        "result",
+        "description",
+        "artClass",
+        "imageUrl",
+        "displaySize",
+        "displayAlign",
+        "mediaFrame",
+        "titleSize",
+        "descSize",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoItem": {
+      "title": "VideoItem",
+      "description": "YouTube-only video gallery entry with YouTube preview and playback.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "youtubeUrl": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "youtubeId": { "type": "string", "minLength": 11, "maxLength": 11, "pattern": "^[a-zA-Z0-9_\\-]{11}$" },
+        "category": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "year": { "type": "string", "minLength": 1, "maxLength": 16 },
+        "client": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "titleSize": { "type": "number" },
+        "descSize": { "type": "number" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "youtubeUrl",
+        "youtubeId",
+        "category",
+        "year",
+        "client",
+        "description",
+        "titleSize",
+        "descSize",
+        "order",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicit admin allowlist record keyed by UID.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "enum": ["admin"] }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/portfolio/{docId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Singleton portfolio configuration document at /portfolio/site."
+    },
+    "/works/{workId}": {
+      "schema": { "$ref": "#/entities/WorkItem" },
+      "description": "Ordered portfolio projects and case studies."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoItem" },
+      "description": "Ordered YouTube video gallery items."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role documents keyed by Firebase Auth UID."
+    }
+  }
+}
