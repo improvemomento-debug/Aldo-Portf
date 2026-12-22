@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   AlignLeft,
   AlignRight,
   ArrowDown,
   ArrowUp,
+  FolderOpen,
   LogOut,
   Plus,
   RotateCcw,
@@ -21,7 +22,7 @@ import {
   getImageFrameStyle,
   getYouTubeThumbnailUrl,
   normalizeYouTubeUrl,
-  sanitizeUrl,
+  sanitizeImageUrl,
   type FrameAspect,
   type ImageFit,
   type ImageFrame,
@@ -34,7 +35,16 @@ import {
   type WorkItem,
   type WorksLayout,
 } from '../data/portfolio';
-import { ADMIN_EMAIL, auth, googleProvider } from '../firebase';
+import {
+  ADMIN_EMAIL,
+  auth,
+  clearDriveAccessToken,
+  getDriveAccessToken,
+  signInWithGoogleForCms,
+  signOutFromCms,
+} from '../firebase';
+import { DrivePickerModal, GoogleDriveBrowser, GoogleSignInButton } from './GoogleDriveBrowser';
+import type { DriveFilter } from '../services/driveService';
 import {
   createVideoInFirestore,
   createWorkInFirestore,
@@ -61,7 +71,7 @@ interface CmsSectionProps {
   onNavigate: (page: PageId) => void;
 }
 
-type CmsTab = 'home' | 'works' | 'videos' | 'services' | 'studio' | 'contact';
+type CmsTab = 'home' | 'works' | 'videos' | 'drive' | 'services' | 'studio' | 'contact';
 
 interface ImageFieldProps {
   label: string;
@@ -69,6 +79,7 @@ interface ImageFieldProps {
   fallbackArtClass?: string;
   onChange: (nextUrl: string) => void;
   onArtClassChange?: (nextArt: string) => void;
+  onPickFromDrive?: (onSelected: (url: string) => void, title: string) => void;
 }
 
 function ImageField({
@@ -77,10 +88,11 @@ function ImageField({
   fallbackArtClass,
   onChange,
   onArtClassChange,
+  onPickFromDrive,
 }: ImageFieldProps) {
   const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const safeImg = sanitizeUrl(imageUrl);
+  const safeImg = sanitizeImageUrl(imageUrl);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -116,9 +128,19 @@ function ImageField({
         </div>
         <div className="cms-media-controls">
           <div className="cms-btn-row">
+            {onPickFromDrive ? (
+              <button
+                type="button"
+                className="btn cms-drive-btn"
+                onClick={() => onPickFromDrive(onChange, `Select ${label} from Google Drive`)}
+              >
+                <FolderOpen className="w-4 h-4 inline-block mr-2 align-text-bottom" />
+                Pick from Drive
+              </button>
+            ) : null}
             <label className="btn ghost cms-upload-btn">
               <Upload className="w-4 h-4 inline-block mr-2 align-text-bottom" />
-              {uploading ? 'Uploading...' : 'Upload photo'}
+              {uploading ? 'Uploading...' : 'Local upload'}
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
@@ -136,7 +158,7 @@ function ImageField({
           <input
             type="text"
             className="cms-input"
-            placeholder="Or paste photo URL (https://... or /uploads/...)"
+            placeholder="Paste Google Drive share link or image URL (https://...)"
             value={imageUrl}
             onChange={(e) => onChange(e.target.value)}
           />
@@ -231,7 +253,7 @@ function PhotoLayoutStage({
   onSizeChange,
   onFrameChange,
 }: PhotoLayoutStageProps) {
-  const safeImg = sanitizeUrl(imageUrl);
+  const safeImg = sanitizeImageUrl(imageUrl);
   const resizeDragRef = useRef<{
     startX: number;
     startY: number;
@@ -506,7 +528,7 @@ interface MediaFrameEditorProps {
 }
 
 function MediaFrameEditor({ imageUrl, artClass, frame, onFrameChange }: MediaFrameEditorProps) {
-  const safeImg = sanitizeUrl(imageUrl);
+  const safeImg = sanitizeImageUrl(imageUrl);
   const panDragRef = useRef<{
     startX: number;
     startY: number;
@@ -666,6 +688,14 @@ export function CmsSection({
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
+  const [driveToken, setDriveToken] = useState<string | null>(() => getDriveAccessToken());
+  const [driveInitialFilter, setDriveInitialFilter] = useState<DriveFilter>('all');
+  const [drivePickerState, setDrivePickerState] = useState<{
+    open: boolean;
+    title: string;
+    onSelect: ((url: string) => void) | null;
+  }>({ open: false, title: 'Pick a photo from Google Drive', onSelect: null });
 
   const [activeTab, setActiveTab] = useState<CmsTab>('home');
   const [draftConfig, setDraftConfig] = useState<SiteConfig>(siteConfig);
@@ -699,8 +729,10 @@ export function CmsSection({
           nextUser.emailVerified
         );
         setIsAdmin(ok);
+        setDriveToken(getDriveAccessToken());
       } else {
         setIsAdmin(false);
+        setDriveToken(null);
       }
       setAuthReady(true);
     });
@@ -725,15 +757,47 @@ export function CmsSection({
 
   const handleLogin = async () => {
     setAuthError('');
+    setSigningIn(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const res = await signInWithGoogleForCms();
+      setDriveToken(res.accessToken);
     } catch (err) {
       setAuthError(formatCmsError(err, 'Failed to sign in with Google.'));
+    } finally {
+      setSigningIn(false);
     }
   };
 
+  const handleConnectDrive = async () => {
+    setStatusError('');
+    setSigningIn(true);
+    try {
+      const res = await signInWithGoogleForCms();
+      setDriveToken(res.accessToken);
+      if (!res.accessToken) {
+        setStatusError('Google did not return a Drive access token. Please allow Drive access and try again.');
+      } else {
+        setStatusMessage('Connected to Google Drive.');
+      }
+    } catch (err) {
+      setStatusError(formatCmsError(err, 'Failed to connect Google Drive.'));
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleDriveTokenExpired = () => {
+    clearDriveAccessToken();
+    setDriveToken(null);
+  };
+
+  const openDrivePicker = (onSelect: (url: string) => void, title: string) => {
+    setDrivePickerState({ open: true, title, onSelect });
+  };
+
   const handleLogout = async () => {
-    await signOut(auth);
+    await signOutFromCms();
+    setDriveToken(null);
     setStatusMessage('');
     setStatusError('');
   };
@@ -1086,13 +1150,15 @@ export function CmsSection({
             <h3>Admin Sign In</h3>
             <p>
               To keep site editing private, sign in with the verified admin Google account (
-              {ADMIN_EMAIL}).
+              {ADMIN_EMAIL}) to edit content and browse your Google Drive photos, videos, and files.
             </p>
             {authError ? <p className="text-sm text-red-400">{authError}</p> : null}
             <div className="row">
-              <button type="button" className="btn" onClick={handleLogin}>
-                Sign in with Google
-              </button>
+              <GoogleSignInButton
+                label="Sign in with Google"
+                loading={signingIn}
+                onClick={handleLogin}
+              />
             </div>
           </div>
         ) : !isAdmin ? (
@@ -1116,6 +1182,7 @@ export function CmsSection({
                   ['home', 'Identity & Home'],
                   ['works', 'Works & Photos'],
                   ['videos', 'Video Gallery'],
+                  ['drive', 'Drive Files'],
                   ['services', 'Services'],
                   ['studio', 'Studio & Profile'],
                   ['contact', 'Contact & Social'],
@@ -1245,6 +1312,7 @@ export function CmsSection({
                 <ImageField
                   label="Hero Portrait Photo (Home)"
                   imageUrl={draftConfig.heroImageUrl}
+                  onPickFromDrive={openDrivePicker}
                   onChange={(nextUrl) =>
                     setDraftConfig({ ...draftConfig, heroImageUrl: nextUrl })
                   }
@@ -1579,6 +1647,7 @@ export function CmsSection({
                         label="Project Artwork Image"
                         imageUrl={editingWork.imageUrl}
                         fallbackArtClass={editingWork.artClass}
+                        onPickFromDrive={openDrivePicker}
                         onChange={(nextUrl) =>
                           setEditingWork({ ...editingWork, imageUrl: nextUrl })
                         }
@@ -1673,7 +1742,7 @@ export function CmsSection({
 
                   <div className="cms-work-list">
                     {works.map((work, idx) => {
-                      const safeImg = sanitizeUrl(work.imageUrl);
+                      const safeImg = sanitizeImageUrl(work.imageUrl);
                       return (
                         <div key={work.id} className="cms-work-row">
                           <div className="cms-thumb-sm">
@@ -1851,11 +1920,28 @@ export function CmsSection({
                 <div className="cms-panel">
                   <div className="cms-section-bar">
                     <h3>YouTube Videos ({videos.length})</h3>
-                    <button type="button" className="btn" onClick={openNewVideoEditor}>
-                      <Plus className="w-4 h-4 inline-block mr-2 align-text-bottom" />
-                      Add YouTube video
-                    </button>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <button
+                        type="button"
+                        className="btn ghost"
+                        onClick={() => {
+                          setDriveInitialFilter('video');
+                          setActiveTab('drive');
+                        }}
+                      >
+                        <FolderOpen className="w-4 h-4 inline-block mr-2 align-text-bottom" />
+                        Browse Drive videos
+                      </button>
+                      <button type="button" className="btn" onClick={openNewVideoEditor}>
+                        <Plus className="w-4 h-4 inline-block mr-2 align-text-bottom" />
+                        Add YouTube video
+                      </button>
+                    </div>
                   </div>
+                  <p className="text-xs text-[#8c8c8c] mb-4">
+                    YouTube powers the public hover-preview video gallery. Use &ldquo;Browse Drive
+                    videos&rdquo; to preview raw video files stored in Google Drive.
+                  </p>
 
                   {editingVideo ? (
                     <form className="cms-work-form" onSubmit={handleSaveVideo}>
@@ -2287,6 +2373,7 @@ export function CmsSection({
                   <ImageField
                     label="Profile Photo (Studio page)"
                     imageUrl={draftConfig.profileImageUrl}
+                    onPickFromDrive={openDrivePicker}
                     onChange={(nextUrl) =>
                       setDraftConfig({ ...draftConfig, profileImageUrl: nextUrl })
                     }
@@ -2484,6 +2571,7 @@ export function CmsSection({
                           label={`Photo for "${card.label}"`}
                           imageUrl={card.imageUrl}
                           fallbackArtClass={card.artClass}
+                          onPickFromDrive={openDrivePicker}
                           onChange={(nextUrl) => {
                             const next = [...draftConfig.moodCards];
                             next[idx] = { ...next[idx], imageUrl: nextUrl };
@@ -2680,6 +2768,54 @@ export function CmsSection({
                 </div>
               </div>
             ) : null}
+
+            {activeTab === 'drive' ? (
+              <div className="cms-panel">
+                <GoogleDriveBrowser
+                  accessToken={driveToken}
+                  connecting={signingIn}
+                  initialFilter={driveInitialFilter}
+                  onConnect={handleConnectDrive}
+                  onTokenExpired={handleDriveTokenExpired}
+                  onSetHeroImage={(url, file) => {
+                    setDraftConfig((prev) => ({ ...prev, heroImageUrl: url }));
+                    setActiveTab('home');
+                    setStatusError('');
+                    setStatusMessage(
+                      `Selected "${file.name}" as Hero photo. Click "Save changes" to publish it.`
+                    );
+                  }}
+                  onSetProfileImage={(url, file) => {
+                    setDraftConfig((prev) => ({ ...prev, profileImageUrl: url }));
+                    setActiveTab('studio');
+                    setStatusError('');
+                    setStatusMessage(
+                      `Selected "${file.name}" as Profile photo. Click "Save changes" to publish it.`
+                    );
+                  }}
+                />
+              </div>
+            ) : null}
+
+            <DrivePickerModal
+              open={drivePickerState.open}
+              accessToken={driveToken}
+              connecting={signingIn}
+              initialFilter="image"
+              title={drivePickerState.title}
+              onConnect={handleConnectDrive}
+              onTokenExpired={handleDriveTokenExpired}
+              onSelectImage={(url, file) => {
+                if (drivePickerState.onSelect) {
+                  drivePickerState.onSelect(url);
+                  setStatusError('');
+                  setStatusMessage(
+                    `Loaded "${file.name}" from Google Drive. Remember to save your changes.`
+                  );
+                }
+              }}
+              onClose={() => setDrivePickerState((prev) => ({ ...prev, open: false }))}
+            />
           </div>
         )}
       </div>

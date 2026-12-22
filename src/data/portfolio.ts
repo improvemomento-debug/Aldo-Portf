@@ -485,6 +485,64 @@ export function sanitizeUrl(raw: string): string {
   }
 }
 
+const GOOGLE_DRIVE_ID_REGEX = /^[a-zA-Z0-9_-]{15,80}$/;
+
+export function extractGoogleDriveId(raw: string): string {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) return '';
+  try {
+    const url = new URL(trimmed);
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    if (
+      host !== 'drive.google.com' &&
+      host !== 'docs.google.com' &&
+      host !== 'lh3.googleusercontent.com'
+    ) {
+      return '';
+    }
+    const idParam = url.searchParams.get('id');
+    if (idParam && GOOGLE_DRIVE_ID_REGEX.test(idParam)) {
+      return idParam;
+    }
+    const match = url.pathname.match(/\/(?:file|document|spreadsheets|presentation)\/d\/([a-zA-Z0-9_-]{15,80})/);
+    if (match && match[1]) {
+      return match[1];
+    }
+    const directMatch = url.pathname.match(/^\/d\/([a-zA-Z0-9_-]{15,80})/);
+    if (directMatch && directMatch[1]) {
+      return directMatch[1];
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
+export function getGoogleDriveImageUrl(fileId: string, width = 1600): string {
+  if (!GOOGLE_DRIVE_ID_REGEX.test(fileId)) return '';
+  return `https://drive.google.com/thumbnail?id=${fileId}&sz=w${width}`;
+}
+
+export function getGoogleDrivePreviewUrl(fileId: string): string {
+  if (!GOOGLE_DRIVE_ID_REGEX.test(fileId)) return '';
+  return `https://drive.google.com/file/d/${fileId}/preview`;
+}
+
+export function getGoogleDriveViewUrl(fileId: string): string {
+  if (!GOOGLE_DRIVE_ID_REGEX.test(fileId)) return '';
+  return `https://drive.google.com/file/d/${fileId}/view`;
+}
+
+export function sanitizeImageUrl(raw: string): string {
+  const safe = sanitizeUrl(raw);
+  if (!safe) return '';
+  const driveId = extractGoogleDriveId(safe);
+  if (driveId) {
+    return getGoogleDriveImageUrl(driveId);
+  }
+  return safe;
+}
+
 const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
 
 export function extractYouTubeId(raw: string): string {

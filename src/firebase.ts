@@ -1,13 +1,64 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+
+export const SCOPES = ['https://www.googleapis.com/auth/drive.readonly'];
+
 export const googleProvider = new GoogleAuthProvider();
+SCOPES.forEach((scope) => googleProvider.addScope(scope));
+
 export const ADMIN_EMAIL = 'improvemomento@gmail.com';
+
+// In-memory-only OAuth access token cache (never stored in localStorage/sessionStorage)
+let cachedDriveAccessToken: string | null = null;
+let isSigningIn = false;
+
+onAuthStateChanged(auth, (user) => {
+  if (!user && !isSigningIn) {
+    cachedDriveAccessToken = null;
+  }
+});
+
+export function getDriveAccessToken(): string | null {
+  return cachedDriveAccessToken;
+}
+
+export function clearDriveAccessToken(): void {
+  cachedDriveAccessToken = null;
+}
+
+export async function signInWithGoogleForCms(): Promise<{
+  user: User;
+  accessToken: string | null;
+}> {
+  isSigningIn = true;
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const accessToken = credential?.accessToken ?? null;
+    cachedDriveAccessToken = accessToken;
+    return { user: result.user, accessToken };
+  } finally {
+    isSigningIn = false;
+  }
+}
+
+export async function signOutFromCms(): Promise<void> {
+  cachedDriveAccessToken = null;
+  await signOut(auth);
+}
 
 export enum OperationType {
   CREATE = 'create',

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { sanitizeUrl, type PageId, type SiteConfig } from '../data/portfolio';
+import { sanitizeImageUrl, type PageId, type SiteConfig } from '../data/portfolio';
 
 interface HeroSectionProps {
   active: boolean;
@@ -34,7 +34,7 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
 
   const lineOneChars = Array.from(config.heroLine1 || 'YOUR');
   const lineTwoChars = Array.from(config.heroLine2 || '');
-  const safeHeroPhoto = sanitizeUrl(config.heroImageUrl);
+  const safeHeroPhoto = sanitizeImageUrl(config.heroImageUrl);
   const hasPhoto = Boolean(safeHeroPhoto) && !photoError;
 
   useEffect(() => {

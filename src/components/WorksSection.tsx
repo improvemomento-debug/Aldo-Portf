@@ -4,7 +4,7 @@ import {
   getYouTubePlayerEmbedUrl,
   getYouTubePreviewEmbedUrl,
   getYouTubeThumbnailUrl,
-  sanitizeUrl,
+  sanitizeImageUrl,
   type SiteConfig,
   type VideoItem,
   type WorkItem,
@@ -197,7 +197,7 @@ export function WorksSection({
   };
 
   const renderArtwork = (work: WorkItem | null, fallbackArtClass: string, isBanner = false) => {
-    const safeImg = work ? sanitizeUrl(work.imageUrl) : '';
+    const safeImg = work ? sanitizeImageUrl(work.imageUrl) : '';
     const hasValidImg = Boolean(safeImg) && work && !failedImages[work.id];
 
     return (

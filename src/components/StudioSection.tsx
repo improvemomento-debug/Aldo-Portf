@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { sanitizeUrl, type SiteConfig } from '../data/portfolio';
+import { sanitizeImageUrl, sanitizeUrl, type SiteConfig } from '../data/portfolio';
 
 interface StudioSectionProps {
   active: boolean;
@@ -296,7 +296,7 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
   }, [active, config.stats, reducedMotion]);
 
   const safeSpotifyUrl = sanitizeUrl(config.spotifyUrl);
-  const safeProfileUrl = sanitizeUrl(config.profileImageUrl);
+  const safeProfileUrl = sanitizeImageUrl(config.profileImageUrl);
   const fs = config.fontSizes;
   const profileFrame = config.profileFrame;
 
@@ -314,7 +314,7 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
           <p className="sub">{config.benchSubheading}</p>
           <div className="bench" id="bench" ref={benchRef}>
             {config.moodCards.map((card, i) => {
-              const safeCardImg = sanitizeUrl(card.imageUrl);
+              const safeCardImg = sanitizeImageUrl(card.imageUrl);
               const showCardImg = Boolean(safeCardImg) && !failedCardImages[i];
               return (
                 <div
