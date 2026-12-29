@@ -609,3 +609,26 @@ export function getYouTubePlayerEmbedUrl(youtubeId: string): string {
   if (!YOUTUBE_ID_REGEX.test(youtubeId)) return '';
   return `https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
 }
+
+export function isSoundCloudUrl(raw: string): boolean {
+  const safe = sanitizeUrl(raw);
+  if (!safe) return false;
+  try {
+    const host = new URL(safe).hostname.toLowerCase().replace(/^www\./, '');
+    return (
+      host === 'soundcloud.com' ||
+      host === 'm.soundcloud.com' ||
+      host === 'on.soundcloud.com' ||
+      host === 'snd.sc'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function getSoundCloudEmbedUrl(raw: string): string {
+  const safe = sanitizeUrl(raw);
+  if (!safe || !isSoundCloudUrl(safe)) return '';
+  return `https://w.soundcloud.com/player/?url=${encodeURIComponent(safe)}&color=%23d9b56c&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false`;
+}
+

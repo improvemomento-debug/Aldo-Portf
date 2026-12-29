@@ -3262,3 +3262,538 @@ section .sub {
   }
 }
 
+/* ============================================================
+   Royal Curtain Page Transition (Two-Panel Crimson Velvet + Gold Dust)
+   ============================================================ */
+#royal-curtain-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.royal-drape {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 18%, transparent 82%, rgba(0, 0, 0, 0.65) 100%),
+    repeating-linear-gradient(
+      90deg,
+      #1a0407 0px,
+      #3f0b11 22px,
+      #59121a 44px,
+      #2a060b 66px,
+      #160306 86px
+    );
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.88);
+  will-change: transform;
+}
+
+.royal-drape-left {
+  left: 0;
+  transform: translateX(-102%);
+}
+
+.royal-drape-right {
+  right: 0;
+  transform: translateX(102%);
+}
+
+.royal-drape-hem {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5px;
+  background: linear-gradient(180deg, #8a6c34, #f2d999 28%, #b9934c 52%, #f2d999 76%, #7d6130);
+  box-shadow: 0 0 18px rgba(242, 217, 153, 0.55);
+}
+
+.royal-drape-left .royal-drape-hem {
+  right: 0;
+}
+
+.royal-drape-right .royal-drape-hem {
+  left: 0;
+}
+
+#royal-curtain-layer.is-animated .royal-drape-left {
+  animation: royalDrapeLeft 1.5s cubic-bezier(0.72, 0, 0.24, 1) both;
+}
+
+#royal-curtain-layer.is-animated .royal-drape-right {
+  animation: royalDrapeRight 1.5s cubic-bezier(0.72, 0, 0.24, 1) both;
+}
+
+@keyframes royalDrapeLeft {
+  0% {
+    transform: translateX(-102%);
+  }
+  28%,
+  66% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-102%);
+  }
+}
+
+@keyframes royalDrapeRight {
+  0% {
+    transform: translateX(102%);
+  }
+  28%,
+  66% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(102%);
+  }
+}
+
+.royal-curtain-seam {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 3px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, transparent, #f5db96 30%, #fff3cc 50%, #f5db96 70%, transparent);
+  box-shadow: 0 0 36px 8px rgba(235, 194, 108, 0.55);
+  opacity: 0;
+}
+
+#royal-curtain-layer.is-animated .royal-curtain-seam {
+  animation: royalSeamFlash 1.5s ease both;
+}
+
+@keyframes royalSeamFlash {
+  0%,
+  22% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.95;
+  }
+  42%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.royal-curtain-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.royal-curtain-inner {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 24px 32px;
+  opacity: 0;
+  transform: scale(0.94);
+}
+
+#royal-curtain-layer.is-animated .royal-curtain-inner {
+  animation: royalChapterReveal 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes royalChapterReveal {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  36%,
+  64% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(1.04);
+  }
+}
+
+#royal-curtain-layer.is-reduced {
+  background: rgba(36, 7, 11, 0.94);
+  animation: royalReducedFade 0.48s ease both;
+}
+
+#royal-curtain-layer.is-reduced .royal-drape {
+  display: none;
+}
+
+#royal-curtain-layer.is-reduced .royal-curtain-inner {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes royalReducedFade {
+  0% {
+    opacity: 0;
+  }
+  35%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.royal-curtain-chapter {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-size: clamp(18px, 2.5vw, 24px);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #f3dc9f;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+}
+
+.royal-curtain-rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(240px, 64vw);
+}
+
+.royal-curtain-rule span {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f2d999, transparent);
+}
+
+.royal-curtain-rule i {
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #f5df9f;
+  box-shadow: 0 0 10px rgba(245, 223, 159, 0.65);
+}
+
+.royal-curtain-title {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(44px, 12vw, 132px);
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  color: var(--bone);
+  text-shadow: 0 8px 34px rgba(0, 0, 0, 0.85);
+}
+
+/* ============================================================
+   Works Detail Modal — Click-to-Toggle Monochrome / Color
+   ============================================================ */
+.dlg-art-toggle {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: #000;
+  cursor: pointer;
+  overflow: hidden;
+  text-align: left;
+}
+
+.dlg-art-toggle .art {
+  aspect-ratio: 16 / 8;
+  transition: filter 0.32s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s ease;
+}
+
+.dlg-art-toggle.is-mono .art {
+  filter: grayscale(1) contrast(1.14);
+}
+
+.dlg-art-toggle.is-color .art {
+  filter: grayscale(0) contrast(1);
+}
+
+.dlg-art-toggle:hover .art {
+  transform: scale(1.015);
+}
+
+.dlg-art-mode {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 3;
+  padding: 6px 12px;
+  background: rgba(0, 0, 0, 0.86);
+  border: 1px solid rgba(217, 181, 108, 0.45);
+  color: #f4f1ea;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.dlg-art-toggle:hover .dlg-art-mode {
+  background: var(--bone);
+  color: #000;
+  border-color: var(--bone);
+}
+
+/* ============================================================
+   Studio Mini Vinyl Turntable & SoundCloud Player
+   ============================================================ */
+.bandbox-vinyl {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 24px;
+}
+
+.band-top {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+.band-copy {
+  flex: 1;
+  min-width: 240px;
+}
+
+.band-copy .row.band-acts {
+  margin-top: 20px;
+}
+
+.vinyl-deck {
+  position: relative;
+  width: 158px;
+  height: 142px;
+  flex-shrink: 0;
+  padding: 10px 26px 10px 10px;
+  background: linear-gradient(145deg, #16120f, #090706);
+  border: 1px solid rgba(217, 181, 108, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 180, 0.12),
+    0 12px 30px rgba(0, 0, 0, 0.72);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color 0.25s ease, transform 0.2s ease;
+}
+
+.vinyl-deck:hover {
+  border-color: #d9b56c;
+}
+
+.vinyl-deck:active {
+  transform: scale(0.98);
+}
+
+.vinyl-platter {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: #050505;
+  border: 1px solid rgba(217, 181, 108, 0.24);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.85);
+}
+
+.vinyl-disc {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: #0b0b0b;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  animation: vinylSpin 2.8s linear infinite;
+  animation-play-state: paused;
+}
+
+.vinyl-deck.is-playing .vinyl-disc {
+  animation-play-state: running;
+}
+
+@keyframes vinylSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vinyl-grooves {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(
+      circle at 50% 50%,
+      #0a0a0a 0px,
+      #0a0a0a 2px,
+      #1b1b1b 3px,
+      #0f0f0f 4px
+    );
+}
+
+.vinyl-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 25deg,
+    transparent 0deg,
+    rgba(242, 217, 153, 0.16) 40deg,
+    transparent 88deg,
+    transparent 180deg,
+    rgba(255, 255, 255, 0.12) 220deg,
+    transparent 268deg
+  );
+}
+
+.vinyl-label {
+  position: relative;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #9b262a, #561013);
+  border: 1px solid rgba(217, 181, 108, 0.72);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.vinyl-label-ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1px solid rgba(242, 217, 153, 0.35);
+}
+
+.vinyl-label b {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f3dc9f;
+  line-height: 1;
+}
+
+.vinyl-hole {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #060403;
+  border: 1px solid rgba(217, 181, 108, 0.6);
+}
+
+/* Tonearm pivots smoothly onto the spinning record */
+.vinyl-arm {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  width: 14px;
+  height: 82px;
+  transform-origin: 50% 8px;
+  transform: rotate(-4deg);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.vinyl-deck.is-playing .vinyl-arm {
+  transform: rotate(24deg);
+}
+
+.vinyl-arm-pivot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f2d999, #7d6130);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.vinyl-arm-rod {
+  position: absolute;
+  top: 12px;
+  left: 6px;
+  width: 2px;
+  height: 58px;
+  background: linear-gradient(90deg, #a68646, #f0d797, #6d5427);
+}
+
+.vinyl-arm-head {
+  position: absolute;
+  bottom: 4px;
+  left: 3px;
+  width: 8px;
+  height: 14px;
+  border-radius: 1px;
+  background: #201a15;
+  border: 1px solid #d9b56c;
+  transform: rotate(12deg);
+}
+
+.vinyl-sc-wrap {
+  width: 100%;
+  border: 1px solid rgba(217, 181, 108, 0.28);
+  background: #060504;
+  overflow: hidden;
+}
+
+.vinyl-sc-iframe {
+  width: 100%;
+  height: 124px;
+  border: 0;
+  display: block;
+}
+
+.vinyl-sc-empty {
+  font-size: 13px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+@media (max-width: 560px) {
+  .band-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vinyl-disc {
+    animation: none;
+  }
+  .vinyl-arm,
+  .dlg-art-toggle .art {
+    transition: none;
+  }
+}
+
+

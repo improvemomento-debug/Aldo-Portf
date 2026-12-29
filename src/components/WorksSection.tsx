@@ -29,6 +29,7 @@ export function WorksSection({
   const [activeWorkId, setActiveWorkId] = useState<string | null>(null);
   const [peekWork, setPeekWork] = useState<WorkItem | null>(null);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [modalMono, setModalMono] = useState<boolean>(false);
   const peekRef = useRef<HTMLDivElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
 
@@ -83,12 +84,14 @@ export function WorksSection({
   );
 
   const openDialog = (workId: string) => {
+    setModalMono(false);
     setActiveWorkId(workId);
   };
 
   const closeDialog = () => {
     dialogRef.current?.close();
     setActiveWorkId(null);
+    setModalMono(false);
   };
 
   const stepDialog = (direction: -1 | 1) => {
@@ -97,6 +100,7 @@ export function WorksSection({
     const basePos = currentPos < 0 ? 0 : currentPos;
     const nextWork =
       visibleWorks[(basePos + direction + visibleWorks.length) % visibleWorks.length];
+    setModalMono(false);
     setActiveWorkId(nextWork.id);
   };
 
@@ -514,14 +518,28 @@ export function WorksSection({
             : '50% 50%',
           ['--wcard-img-zoom' as string]: activeWork ? `${activeWork.mediaFrame.zoom / 100}` : '1',
         }}
-        onClose={() => setActiveWorkId(null)}
+        onClose={() => {
+          setActiveWorkId(null);
+          setModalMono(false);
+        }}
         onClick={(e) => {
           if (e.target === dialogRef.current) {
             closeDialog();
           }
         }}
       >
-        {renderArtwork(activeWork, 'a0', true)}
+        <button
+          type="button"
+          className={`dlg-art-toggle${modalMono ? ' is-mono' : ' is-color'}`}
+          aria-pressed={modalMono}
+          aria-label={`Toggle artwork display mode. Currently ${modalMono ? 'monochrome' : 'color'}`}
+          onClick={() => setModalMono((prev) => !prev)}
+        >
+          {renderArtwork(activeWork, 'a0', true)}
+          <span className="dlg-art-mode" aria-hidden="true">
+            {modalMono ? 'Monochrome · Click for Color' : 'Color · Click for Monochrome'}
+          </span>
+        </button>
         <div className="in">
           <div>
             <h3 id="dt" style={{ fontSize: activeWork ? `${activeWork.titleSize}px` : undefined }}>

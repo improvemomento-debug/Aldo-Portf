@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { sanitizeImageUrl, sanitizeUrl, type SiteConfig } from '../data/portfolio';
+import { Disc3, ExternalLink } from 'lucide-react';
+import {
+  getSoundCloudEmbedUrl,
+  isSoundCloudUrl,
+  sanitizeImageUrl,
+  sanitizeUrl,
+  type SiteConfig,
+} from '../data/portfolio';
 
 interface StudioSectionProps {
   active: boolean;
@@ -31,6 +38,7 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
   const audioCtxRef = useRef<AudioContext | null>(null);
   const riffTimeoutRef = useRef<number | null>(null);
   const [eqActive, setEqActive] = useState(false);
+  const [vinylSpinning, setVinylSpinning] = useState(false);
   const [bandNotice, setBandNotice] = useState('');
   const [profileImgError, setProfileImgError] = useState(false);
   const [failedCardImages, setFailedCardImages] = useState<Record<number, boolean>>({});
@@ -236,6 +244,7 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
     }
 
     setEqActive(true);
+    setVinylSpinning(true);
     if (riffTimeoutRef.current !== null) {
       window.clearTimeout(riffTimeoutRef.current);
     }
@@ -295,10 +304,13 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
     };
   }, [active, config.stats, reducedMotion]);
 
-  const safeSpotifyUrl = sanitizeUrl(config.spotifyUrl);
+  const safeMusicUrl = sanitizeUrl(config.spotifyUrl);
+  const isSoundCloud = isSoundCloudUrl(safeMusicUrl);
+  const soundCloudEmbedUrl = isSoundCloud ? getSoundCloudEmbedUrl(safeMusicUrl) : '';
   const safeProfileUrl = sanitizeImageUrl(config.profileImageUrl);
   const fs = config.fontSizes;
   const profileFrame = config.profileFrame;
+  const labelInitial = (config.brandName || 'A').trim().charAt(0).toUpperCase();
 
   return (
     <>
@@ -357,43 +369,96 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
         }}
       >
         <div className="wrap">
-          <div className="bandbox">
-            <div>
-              <h3>
-                {config.bandHeading}
-                <span className={`eq${eqActive ? ' on' : ''}`} id="eq" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </h3>
-              <p>{config.bandDescription}</p>
-              {bandNotice ? (
-                <p role="status" className="mt-3 text-sm text-[#8c8c8c]">
-                  {bandNotice}
-                </p>
-              ) : null}
-            </div>
-            <div className="row band-acts">
-              <button type="button" className="btn" id="riff" onClick={playRiff}>
-                Play riff
-              </button>
-              <a
-                className="btn ghost"
-                href={safeSpotifyUrl || 'https://open.spotify.com'}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  if (!safeSpotifyUrl) {
-                    e.preventDefault();
-                    setBandNotice("Spotify link hasn't been added yet.");
-                  }
-                }}
+          <div className="bandbox bandbox-vinyl">
+            <div className="band-top">
+              {/* Interactive Spinning Vinyl Turntable */}
+              <button
+                type="button"
+                className={`vinyl-deck${vinylSpinning ? ' is-playing' : ''}`}
+                aria-pressed={vinylSpinning}
+                aria-label={vinylSpinning ? 'Pause vinyl disc spin' : 'Spin vinyl disc'}
+                onClick={() => setVinylSpinning((prev) => !prev)}
               >
-                Listen on Spotify
-              </a>
+                <span className="vinyl-platter" aria-hidden="true">
+                  <span className="vinyl-disc">
+                    <span className="vinyl-grooves" />
+                    <span className="vinyl-sheen" />
+                    <span className="vinyl-label">
+                      <span className="vinyl-label-ring" />
+                      <b>{labelInitial}</b>
+                      <span className="vinyl-hole" />
+                    </span>
+                  </span>
+                </span>
+                <span className="vinyl-arm" aria-hidden="true">
+                  <span className="vinyl-arm-pivot" />
+                  <span className="vinyl-arm-rod" />
+                  <span className="vinyl-arm-head" />
+                </span>
+              </button>
+
+              <div className="band-copy">
+                <h3>
+                  {config.bandHeading}
+                  <span className={`eq${eqActive || vinylSpinning ? ' on' : ''}`} id="eq" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </h3>
+                <p>{config.bandDescription}</p>
+                {bandNotice ? (
+                  <p role="status" className="mt-3 text-sm text-[#8c8c8c]">
+                    {bandNotice}
+                  </p>
+                ) : null}
+                <div className="row band-acts">
+                  <button type="button" className="btn" id="riff" onClick={playRiff}>
+                    Play riff
+                  </button>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    onClick={() => setVinylSpinning((prev) => !prev)}
+                  >
+                    <Disc3 className="w-4 h-4 inline-block mr-2 align-text-bottom" />
+                    {vinylSpinning ? 'Pause vinyl' : 'Spin vinyl'}
+                  </button>
+                  <a
+                    className="btn ghost"
+                    href={safeMusicUrl || 'https://soundcloud.com'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => {
+                      if (!safeMusicUrl) {
+                        e.preventDefault();
+                        setBandNotice('SoundCloud link has not been added in CMS yet.');
+                      }
+                    }}
+                  >
+                    <ExternalLink className="w-4 h-4 inline-block mr-2 align-text-bottom" />
+                    {isSoundCloud ? 'Open SoundCloud' : safeMusicUrl ? 'Listen on Spotify' : 'SoundCloud'}
+                  </a>
+                </div>
+              </div>
             </div>
+
+            {soundCloudEmbedUrl ? (
+              <div className="vinyl-sc-wrap">
+                <iframe
+                  title={`${config.brandName} SoundCloud player`}
+                  src={soundCloudEmbedUrl}
+                  allow="autoplay"
+                  className="vinyl-sc-iframe"
+                  loading="lazy"
+                />
+              </div>
+            ) : (
+              <p className="vinyl-sc-empty">
+                Paste a SoundCloud track or playlist link in <strong>CMS → Studio &amp; Profile</strong> to stream your music right here.
+              </p>
+            )}
           </div>
         </div>
       </section>

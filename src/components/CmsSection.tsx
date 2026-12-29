@@ -2504,15 +2504,18 @@ export function CmsSection({
                       />
                     </div>
                     <div className="cms-field">
-                      <label className="cms-label">Spotify Link (https://...)</label>
+                      <label className="cms-label">SoundCloud / Spotify Link (https://...)</label>
                       <input
                         className="cms-input"
-                        placeholder="https://open.spotify.com/artist/..."
+                        placeholder="https://soundcloud.com/your-band/your-track"
                         value={draftConfig.spotifyUrl}
                         onChange={(e) =>
                           setDraftConfig({ ...draftConfig, spotifyUrl: e.target.value })
                         }
                       />
+                      <span className="text-xs text-[#8c8c8c]">
+                        Link SoundCloud otomatis tampil sebagai pemutar musik di piringan hitam halaman Studio.
+                      </span>
                     </div>
                   </div>
                   <div className="cms-field">

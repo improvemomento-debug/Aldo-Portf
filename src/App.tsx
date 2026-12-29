@@ -4,6 +4,7 @@ import { ContactSection } from './components/ContactSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HeroSection } from './components/HeroSection';
 import { RoyalBookIntro } from './components/RoyalBookIntro';
+import { RoyalCurtain } from './components/RoyalCurtain';
 import { StudioSection } from './components/StudioSection';
 import { WorksSection } from './components/WorksSection';
 import {
@@ -35,11 +36,21 @@ function getInitialPage(): PageId {
   return parsed ?? 'home';
 }
 
+const PAGE_CHAPTERS: Record<PageId, string> = {
+  home: 'Prologue',
+  works: 'Chapter I',
+  studio: 'Chapter II',
+  contact: 'Chapter III',
+  cms: 'Private Archive',
+};
+
 function PortfolioApp() {
   const [activePage, setActivePage] = useState<PageId>(getInitialPage);
   const [showBookIntro, setShowBookIntro] = useState<boolean>(() => getInitialPage() === 'home');
   const [curtainLabel, setCurtainLabel] = useState<string>('');
+  const [curtainChapter, setCurtainChapter] = useState<string>('');
   const [curtainActive, setCurtainActive] = useState<boolean>(false);
+  const [curtainKey, setCurtainKey] = useState<number>(0);
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const [works, setWorks] = useState<WorkItem[]>(DEFAULT_WORKS);
   const [hasRemoteWorks, setHasRemoteWorks] = useState<boolean>(false);
@@ -57,7 +68,6 @@ function PortfolioApp() {
 
   const barRef = useRef<HTMLDivElement | null>(null);
   const cursorRef = useRef<HTMLDivElement | null>(null);
-  const curtainRef = useRef<HTMLDivElement | null>(null);
   const activePageRef = useRef<PageId>(activePage);
   const transitionTimerRef = useRef<number | null>(null);
   const curtainEndTimerRef = useRef<number | null>(null);
@@ -112,29 +122,22 @@ function PortfolioApp() {
         window.clearTimeout(curtainEndTimerRef.current);
       }
 
-      if (reducedMotion) {
-        setActivePage(target);
-        window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-        return;
-      }
-
       setCurtainLabel(PAGE_TITLES[target]);
-      setCurtainActive(false);
-      requestAnimationFrame(() => {
-        if (curtainRef.current) {
-          void curtainRef.current.offsetWidth;
-        }
-        setCurtainActive(true);
-      });
+      setCurtainChapter(PAGE_CHAPTERS[target]);
+      setCurtainKey((prev) => prev + 1);
+      setCurtainActive(true);
+
+      const swapDelay = reducedMotion ? 160 : 680;
+      const endDelay = reducedMotion ? 480 : 1520;
 
       transitionTimerRef.current = window.setTimeout(() => {
         setActivePage(target);
         window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-      }, 450);
+      }, swapDelay);
 
       curtainEndTimerRef.current = window.setTimeout(() => {
         setCurtainActive(false);
-      }, 960);
+      }, endDelay);
     },
     [reducedMotion]
   );
@@ -401,14 +404,13 @@ function PortfolioApp() {
         />
       ) : null}
 
-      <div
-        id="curtain"
-        ref={curtainRef}
-        className={curtainActive ? 'in' : undefined}
-        aria-hidden="true"
-      >
-        {curtainLabel}
-      </div>
+      <RoyalCurtain
+        key={curtainKey}
+        active={curtainActive}
+        label={curtainLabel}
+        chapter={curtainChapter}
+        reducedMotion={reducedMotion}
+      />
       <div className="cur" id="cur" ref={cursorRef} aria-hidden="true" />
     </>
   );
