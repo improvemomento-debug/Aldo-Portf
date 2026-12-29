@@ -741,6 +741,13 @@ export async function uploadCmsImage(file: File): Promise<string> {
     }),
   });
 
+  const contentTypeHeader = res.headers.get('content-type') || '';
+  if (!contentTypeHeader.includes('application/json')) {
+    throw new Error(
+      'Direct file upload is not available on static hosting (Cloudflare Pages). Please use "Pick from Drive" or paste a Google Drive share link instead.'
+    );
+  }
+
   const data = (await res.json()) as { url?: string; error?: string };
   if (!res.ok || !data.url) {
     throw new Error(data.error || 'Failed to upload image.');

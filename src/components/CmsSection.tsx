@@ -741,8 +741,19 @@ export function CmsSection({
 
   const formatCmsError = (err: unknown, fallback: string): string => {
     if (!(err instanceof Error)) return fallback;
+    const raw = err.message || '';
+    if (raw.includes('auth/unauthorized-domain')) {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      return `Domain "${host}" belum didaftarkan di Firebase Authentication → Settings → Authorized domains. Gunakan domain utama (aldo-portf.pages.dev) atau tambahkan "${host}" ke Authorized domains di Firebase Console.`;
+    }
+    if (raw.includes('auth/popup-blocked')) {
+      return 'Popup login diblokir browser. Izinkan pop-up untuk situs ini lalu coba login lagi.';
+    }
+    if (raw.includes('auth/popup-closed-by-user')) {
+      return 'Jendela login Google ditutup sebelum selesai. Klik Sign in lagi untuk melanjutkan.';
+    }
     try {
-      const parsed = JSON.parse(err.message) as { error?: string };
+      const parsed = JSON.parse(raw) as { error?: string };
       if (parsed && typeof parsed.error === 'string') {
         if (parsed.error.includes('Missing or insufficient permissions')) {
           return 'Access denied by database rules. Make sure you are signed in with the verified admin Google account.';
@@ -752,7 +763,7 @@ export function CmsSection({
     } catch {
       // Plain error message
     }
-    return err.message || fallback;
+    return raw || fallback;
   };
 
   const handleLogin = async () => {
