@@ -32,7 +32,7 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
   const [colorMode, setColorMode] = useState(false);
   const [photoError, setPhotoError] = useState(false);
 
-  const lineOneChars = Array.from(config.heroLine1 || 'YOUR');
+  const lineOneChars = Array.from(config.heroLine1 || 'MUNDO');
   const lineTwoChars = Array.from(config.heroLine2 || '');
   const safeHeroPhoto = sanitizeImageUrl(config.heroImageUrl);
   const hasPhoto = Boolean(safeHeroPhoto) && !photoError;

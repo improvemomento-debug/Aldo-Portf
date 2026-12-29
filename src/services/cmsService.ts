@@ -111,8 +111,8 @@ function normalizeSitePayload(config: SiteConfig) {
   const profileFrame = normalizeImageFrame(config.profileFrame, DEFAULT_PROFILE_FRAME);
 
   return {
-    brandName: requiredString(config.brandName, 'Your Name', 60),
-    heroLine1: requiredString(config.heroLine1, 'YOUR', 24),
+    brandName: requiredString(config.brandName, 'Alexander Reinaldo', 60),
+    heroLine1: requiredString(config.heroLine1, 'MUNDO', 24),
     heroLine2: clampString(config.heroLine2, 24),
     heroTagline: requiredString(config.heroTagline, DEFAULT_SITE_CONFIG.heroTagline, 240),
     heroImageUrl: clampString(sanitizeImageUrl(config.heroImageUrl), 300),
@@ -178,7 +178,7 @@ function normalizeSitePayload(config: SiteConfig) {
       .filter(Boolean),
     instagramUrl: clampString(sanitizeUrl(config.instagramUrl), 300),
     behanceUrl: clampString(sanitizeUrl(config.behanceUrl), 300),
-    footerText: requiredString(config.footerText, 'Your Name, 2026', 80),
+    footerText: requiredString(config.footerText, 'You can call me Alex/ Aldo!', 80),
     fontSizes: normalizeSiteFontSizes(config.fontSizes),
   };
 }

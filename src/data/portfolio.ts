@@ -378,9 +378,9 @@ export const DEFAULT_VIDEOS: VideoItem[] = [
 ];
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
-  brandName: 'Your Name',
-  heroLine1: 'YOUR',
-  heroLine2: 'NAME',
+  brandName: 'Alexander Reinaldo',
+  heroLine1: 'MUNDO',
+  heroLine2: 'DEL ARTE',
   heroTagline:
     'Graphic designer for bands, brands, and live events. Posters, album covers, merch, and visual identity.',
   heroImageUrl: '',
@@ -464,7 +464,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   projectNeeds: ['Gig poster', 'Album cover', 'Merch', 'Visual identity', 'Motion / Video', 'Other'],
   instagramUrl: '',
   behanceUrl: '',
-  footerText: 'Your Name, 2026',
+  footerText: 'You can call me Alex/ Aldo!',
   fontSizes: { ...DEFAULT_SITE_FONT_SIZES },
 };
 
