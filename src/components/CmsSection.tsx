@@ -1163,6 +1163,24 @@ export function CmsSection({
               To keep site editing private, sign in with the verified admin Google account (
               {ADMIN_EMAIL}) to edit content and browse your Google Drive photos, videos, and files.
             </p>
+            {typeof window !== 'undefined' &&
+            window.location.hostname.endsWith('.aldo-portf.pages.dev') ? (
+              <div className="cms-banner cms-banner-err">
+                <p>
+                  Kamu sedang membuka link preview sementara (
+                  <strong>{window.location.hostname}</strong>). Login Google hanya diizinkan di
+                  domain utama.
+                </p>
+                <div className="row">
+                  <a
+                    className="btn"
+                    href="https://aldo-portf.pages.dev/#cms"
+                  >
+                    Buka aldo-portf.pages.dev/#cms
+                  </a>
+                </div>
+              </div>
+            ) : null}
             {authError ? <p className="text-sm text-red-400">{authError}</p> : null}
             <div className="row">
               <GoogleSignInButton
