@@ -92,7 +92,13 @@ function ImageField({
 }: ImageFieldProps) {
   const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [imgFailed, setImgFailed] = useState(false);
   const safeImg = sanitizeImageUrl(imageUrl);
+  const isDriveFolderLink = /drive\.google\.com\/drive\/.*folders\//i.test(imageUrl);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [imageUrl]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -115,12 +121,13 @@ function ImageField({
       <label className="cms-label">{label}</label>
       <div className="cms-media-row">
         <div className="cms-thumb">
-          {safeImg ? (
+          {safeImg && !isDriveFolderLink && !imgFailed ? (
             <img
               src={safeImg}
               alt={label}
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover block"
+              onError={() => setImgFailed(true)}
             />
           ) : (
             <div className={`art ${fallbackArtClass || 'a0'}`} />
@@ -158,10 +165,23 @@ function ImageField({
           <input
             type="text"
             className="cms-input"
-            placeholder="Paste Google Drive share link or image URL (https://...)"
+            placeholder="Paste Google Drive file link (/file/d/...) or image URL (https://...)"
             value={imageUrl}
             onChange={(e) => onChange(e.target.value)}
           />
+          {isDriveFolderLink ? (
+            <p className="text-xs text-amber-300">
+              Itu link <strong>folder</strong> Google Drive, bukan link 1 file foto. Klik tombol{' '}
+              <strong>Pick from Drive</strong> di atas, atau buka foldernya di Drive lalu copy link
+              langsung dari file fotonya (harus ada <code>/file/d/</code>).
+            </p>
+          ) : null}
+          {imgFailed && !isDriveFolderLink ? (
+            <p className="text-xs text-amber-300">
+              Foto belum bisa dimuat. Pastikan di Google Drive akses file-nya diset ke{' '}
+              <strong>Anyone with the link (Viewer)</strong>.
+            </p>
+          ) : null}
           {onArtClassChange ? (
             <div className="cms-art-picker">
               <span className="text-xs text-[#8c8c8c]">Fallback pattern:</span>
