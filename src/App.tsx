@@ -3,6 +3,7 @@ import { CmsSection } from './components/CmsSection';
 import { ContactSection } from './components/ContactSection';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { HeroSection } from './components/HeroSection';
+import { RoyalBookIntro } from './components/RoyalBookIntro';
 import { StudioSection } from './components/StudioSection';
 import { WorksSection } from './components/WorksSection';
 import {
@@ -36,6 +37,7 @@ function getInitialPage(): PageId {
 
 function PortfolioApp() {
   const [activePage, setActivePage] = useState<PageId>(getInitialPage);
+  const [showBookIntro, setShowBookIntro] = useState<boolean>(() => getInitialPage() === 'home');
   const [curtainLabel, setCurtainLabel] = useState<string>('');
   const [curtainActive, setCurtainActive] = useState<boolean>(false);
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
@@ -160,6 +162,7 @@ function PortfolioApp() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') {
         e.preventDefault();
+        setShowBookIntro(false);
         navigateTo('cms');
       }
     };
@@ -370,11 +373,33 @@ function PortfolioApp() {
           <span className="select-none" onClick={() => handleSecretTap()}>
             {siteConfig.footerText}
           </span>
-          <button type="button" className="btn ghost" id="up" onClick={scrollToTop}>
-            Back to top
-          </button>
+          <div className="footer-actions">
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                if (activePage !== 'home') {
+                  navigateTo('home');
+                }
+                setShowBookIntro(true);
+              }}
+            >
+              Replay book
+            </button>
+            <button type="button" className="btn ghost" id="up" onClick={scrollToTop}>
+              Back to top
+            </button>
+          </div>
         </div>
       </footer>
+
+      {showBookIntro ? (
+        <RoyalBookIntro
+          config={siteConfig}
+          reducedMotion={reducedMotion}
+          onComplete={() => setShowBookIntro(false)}
+        />
+      ) : null}
 
       <div
         id="curtain"
