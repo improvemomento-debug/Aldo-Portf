@@ -3,6 +3,8 @@ import { sanitizeImageUrl, type PageId, type SiteConfig } from '../data/portfoli
 
 interface HeroSectionProps {
   active: boolean;
+  revealed?: boolean;
+  replayKey?: number;
   reducedMotion: boolean;
   config: SiteConfig;
   onNavigate: (page: PageId) => void;
@@ -23,11 +25,21 @@ interface Ripple {
   t: number;
 }
 
-export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroSectionProps) {
+export function HeroSection({
+  active,
+  revealed = true,
+  replayKey = 0,
+  reducedMotion,
+  config,
+  onNavigate,
+}: HeroSectionProps) {
   const heroRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const photoCardRef = useRef<HTMLButtonElement | null>(null);
+  const ripplesRef = useRef<Ripple[]>([]);
+  const sizeRef = useRef<{ width: number; height: number }>({ width: 0, height: 0 });
+  const pulseTimerRef = useRef<number | null>(null);
 
   const [colorMode, setColorMode] = useState(false);
   const [photoError, setPhotoError] = useState(false);
@@ -53,7 +65,6 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
     let width = 0;
     let height = 0;
     const mouse = { x: -999, y: -999 };
-    let ripples: Ripple[] = [];
     let rafId = 0;
 
     const sizeCanvas = () => {
@@ -63,6 +74,7 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
       const spacing = 26;
       width = rect.width;
       height = rect.height;
+      sizeRef.current = { width, height };
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -130,7 +142,7 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
 
     const handlePointerDown = (e: PointerEvent) => {
       const rect = hero.getBoundingClientRect();
-      ripples.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, t: 0 });
+      ripplesRef.current.push({ x: e.clientX - rect.left, y: e.clientY - rect.top, t: 0 });
     };
 
     const loop = () => {
@@ -140,10 +152,11 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
       }
 
       ctx.clearRect(0, 0, width, height);
-      for (const r of ripples) {
+      const activeRipples = ripplesRef.current;
+      for (const r of activeRipples) {
         r.t += 9;
       }
-      ripples = ripples.filter((r) => r.t < 700);
+      ripplesRef.current = activeRipples.filter((r) => r.t < 760);
 
       for (const d of dots) {
         const dx = d.x - mouse.x;
@@ -154,10 +167,10 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
           d.vx += (dx / dist) * f;
           d.vy += (dy / dist) * f;
         }
-        for (const r of ripples) {
+        for (const r of ripplesRef.current) {
           const diff = Math.hypot(d.ox - r.x, d.oy - r.y) - r.t;
-          if (Math.abs(diff) < 40) {
-            const k = (1 - Math.abs(diff) / 40) * (1 - r.t / 700) * 4;
+          if (Math.abs(diff) < 42) {
+            const k = (1 - Math.abs(diff) / 42) * (1 - r.t / 760) * 4.2;
             const angle = Math.atan2(d.oy - r.y, d.ox - r.x);
             d.vx += Math.cos(angle) * k;
             d.vy += Math.sin(angle) * k;
@@ -198,6 +211,27 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
     };
   }, [active, reducedMotion]);
 
+  // Trigger a futuristic double radar-wave ripple across the dot matrix on entrance reveal
+  useEffect(() => {
+    if (!active || !revealed || reducedMotion) return;
+    const firePulse = () => {
+      const { width, height } = sizeRef.current;
+      const cx = width > 0 ? width * 0.5 : window.innerWidth * 0.5;
+      const cy = height > 0 ? height * 0.48 : window.innerHeight * 0.45;
+      ripplesRef.current.push({ x: cx, y: cy, t: 0 });
+      pulseTimerRef.current = window.setTimeout(() => {
+        ripplesRef.current.push({ x: cx, y: cy, t: 0 });
+      }, 240);
+    };
+    const startTimer = window.setTimeout(firePulse, 120);
+    return () => {
+      window.clearTimeout(startTimer);
+      if (pulseTimerRef.current !== null) {
+        window.clearTimeout(pulseTimerRef.current);
+      }
+    };
+  }, [active, replayKey, revealed, reducedMotion]);
+
   const handlePhotoPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const card = photoCardRef.current;
     if (!card || reducedMotion || e.pointerType === 'touch') return;
@@ -222,9 +256,15 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
   const heroFrame = config.heroFrame;
   const fs = config.fontSizes;
 
+  const entryClass = reducedMotion
+    ? ''
+    : revealed
+      ? 'is-revealed'
+      : 'is-pre-entry';
+
   return (
     <header
-      className="hero"
+      className={`hero ${entryClass}`.trim()}
       id="hero"
       ref={heroRef}
       style={{
@@ -235,7 +275,7 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
       }}
     >
       <canvas id="dots" ref={canvasRef} aria-hidden="true" />
-      <div className="wrap">
+      <div className="wrap" key={`hero-seq-${replayKey}`}>
         <div
           className={`hero-grid${config.heroImageAlign === 'left' ? ' is-left' : ' is-right'}`}
           style={{
@@ -252,7 +292,7 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
                 <span
                   key={`l1-${i}-${char}`}
                   className="l"
-                  style={{ animationDelay: `${i * 70}ms` }}
+                  style={revealed ? { animationDelay: `${110 + i * 52}ms` } : undefined}
                   ref={(el) => {
                     letterRefs.current[i] = el;
                   }}
@@ -269,7 +309,7 @@ export function HeroSection({ active, reducedMotion, config, onNavigate }: HeroS
                     <span
                       key={`l2-${i}-${char}`}
                       className="l"
-                      style={{ animationDelay: `${index * 70}ms` }}
+                      style={revealed ? { animationDelay: `${110 + index * 52}ms` } : undefined}
                       ref={(el) => {
                         letterRefs.current[index] = el;
                       }}

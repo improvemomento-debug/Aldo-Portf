@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Disc3, ExternalLink } from 'lucide-react';
+import { ExternalLink, Pause, Play } from 'lucide-react';
 import {
   getSoundCloudEmbedUrl,
   isSoundCloudUrl,
@@ -7,6 +7,59 @@ import {
   sanitizeUrl,
   type SiteConfig,
 } from '../data/portfolio';
+
+interface SoundCloudWidget {
+  bind: (eventName: string, listener: () => void) => void;
+  unbind: (eventName: string) => void;
+  play: () => void;
+  pause: () => void;
+  toggle: () => void;
+}
+
+interface SoundCloudApi {
+  Widget: ((element: HTMLIFrameElement) => SoundCloudWidget) & {
+    Events: {
+      READY: string;
+      PLAY: string;
+      PAUSE: string;
+      FINISH: string;
+    };
+  };
+}
+
+let scApiPromise: Promise<SoundCloudApi | null> | null = null;
+
+function loadSoundCloudWidgetApi(): Promise<SoundCloudApi | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  const existing = (window as unknown as { SC?: SoundCloudApi }).SC;
+  if (existing?.Widget) return Promise.resolve(existing);
+  if (scApiPromise) return scApiPromise;
+
+  scApiPromise = new Promise((resolve) => {
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src="https://w.soundcloud.com/player/api.js"]'
+    );
+    const finish = () => {
+      const api = (window as unknown as { SC?: SoundCloudApi }).SC;
+      resolve(api?.Widget ? api : null);
+    };
+
+    if (existingScript) {
+      existingScript.addEventListener('load', finish, { once: true });
+      existingScript.addEventListener('error', () => resolve(null), { once: true });
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://w.soundcloud.com/player/api.js';
+    script.async = true;
+    script.addEventListener('load', finish, { once: true });
+    script.addEventListener('error', () => resolve(null), { once: true });
+    document.head.appendChild(script);
+  });
+
+  return scApiPromise;
+}
 
 interface StudioSectionProps {
   active: boolean;
@@ -37,8 +90,11 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const riffTimeoutRef = useRef<number | null>(null);
+  const scIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const scWidgetRef = useRef<SoundCloudWidget | null>(null);
   const [eqActive, setEqActive] = useState(false);
   const [vinylSpinning, setVinylSpinning] = useState(false);
+  const [scReady, setScReady] = useState(false);
   const [bandNotice, setBandNotice] = useState('');
   const [profileImgError, setProfileImgError] = useState(false);
   const [failedCardImages, setFailedCardImages] = useState<Record<number, boolean>>({});
@@ -312,6 +368,90 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
   const profileFrame = config.profileFrame;
   const labelInitial = (config.brandName || 'A').trim().charAt(0).toUpperCase();
 
+  // Connect two-way sync to the embedded SoundCloud player via official Widget API
+  useEffect(() => {
+    setScReady(false);
+    scWidgetRef.current = null;
+    if (!soundCloudEmbedUrl) {
+      setVinylSpinning(false);
+      setEqActive(false);
+      return;
+    }
+
+    let cancelled = false;
+    let boundWidget: SoundCloudWidget | null = null;
+    let events: SoundCloudApi['Widget']['Events'] | null = null;
+
+    loadSoundCloudWidgetApi().then((SC) => {
+      if (cancelled || !SC?.Widget || !scIframeRef.current) return;
+      try {
+        const widget = SC.Widget(scIframeRef.current);
+        boundWidget = widget;
+        events = SC.Widget.Events;
+        scWidgetRef.current = widget;
+
+        widget.bind(events.READY, () => {
+          if (cancelled) return;
+          setScReady(true);
+        });
+        widget.bind(events.PLAY, () => {
+          if (cancelled) return;
+          setVinylSpinning(true);
+          setEqActive(true);
+          setBandNotice('');
+        });
+        widget.bind(events.PAUSE, () => {
+          if (cancelled) return;
+          setVinylSpinning(false);
+          setEqActive(false);
+        });
+        widget.bind(events.FINISH, () => {
+          if (cancelled) return;
+          setVinylSpinning(false);
+          setEqActive(false);
+        });
+      } catch {
+        setScReady(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (boundWidget && events) {
+        try {
+          boundWidget.unbind(events.READY);
+          boundWidget.unbind(events.PLAY);
+          boundWidget.unbind(events.PAUSE);
+          boundWidget.unbind(events.FINISH);
+        } catch {
+          // Ignore teardown errors from detached iframe
+        }
+      }
+      scWidgetRef.current = null;
+    };
+  }, [soundCloudEmbedUrl]);
+
+  const handleMusicToggle = () => {
+    if (soundCloudEmbedUrl) {
+      const widget = scWidgetRef.current;
+      if (widget && scReady) {
+        try {
+          widget.toggle();
+          return;
+        } catch {
+          // Fallback message below
+        }
+      }
+      setBandNotice('Tap the play button on the SoundCloud player once to start audio.');
+      return;
+    }
+    setVinylSpinning((prev) => {
+      const next = !prev;
+      setEqActive(next);
+      return next;
+    });
+  };
+
   return (
     <>
       <section
@@ -371,13 +511,13 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
         <div className="wrap">
           <div className="bandbox bandbox-vinyl">
             <div className="band-top">
-              {/* Interactive Spinning Vinyl Turntable */}
+              {/* Interactive Spinning Vinyl Turntable synced with SoundCloud */}
               <button
                 type="button"
                 className={`vinyl-deck${vinylSpinning ? ' is-playing' : ''}`}
                 aria-pressed={vinylSpinning}
-                aria-label={vinylSpinning ? 'Pause vinyl disc spin' : 'Spin vinyl disc'}
-                onClick={() => setVinylSpinning((prev) => !prev)}
+                aria-label={vinylSpinning ? 'Pause music and vinyl' : 'Play music and spin vinyl'}
+                onClick={handleMusicToggle}
               >
                 <span className="vinyl-platter" aria-hidden="true">
                   <span className="vinyl-disc">
@@ -414,17 +554,40 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
                   </p>
                 ) : null}
                 <div className="row band-acts">
-                  <button type="button" className="btn" id="riff" onClick={playRiff}>
-                    Play riff
-                  </button>
-                  <button
-                    type="button"
-                    className="btn ghost"
-                    onClick={() => setVinylSpinning((prev) => !prev)}
-                  >
-                    <Disc3 className="w-4 h-4 inline-block mr-2 align-text-bottom" />
-                    {vinylSpinning ? 'Pause vinyl' : 'Spin vinyl'}
-                  </button>
+                  {soundCloudEmbedUrl ? (
+                    <button
+                      type="button"
+                      className="btn"
+                      id="riff"
+                      aria-pressed={vinylSpinning}
+                      onClick={handleMusicToggle}
+                    >
+                      {vinylSpinning ? (
+                        <>
+                          <Pause className="w-4 h-4 inline-block mr-2 align-text-bottom fill-current" />
+                          Pause track
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-4 h-4 inline-block mr-2 align-text-bottom fill-current" />
+                          Play track
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" className="btn" id="riff" onClick={playRiff}>
+                        Play riff
+                      </button>
+                      <button
+                        type="button"
+                        className="btn ghost"
+                        onClick={handleMusicToggle}
+                      >
+                        {vinylSpinning ? 'Pause vinyl' : 'Spin vinyl'}
+                      </button>
+                    </>
+                  )}
                   <a
                     className="btn ghost"
                     href={safeMusicUrl || 'https://soundcloud.com'}
@@ -447,11 +610,11 @@ export function StudioSection({ active, reducedMotion, config }: StudioSectionPr
             {soundCloudEmbedUrl ? (
               <div className="vinyl-sc-wrap">
                 <iframe
+                  ref={scIframeRef}
                   title={`${config.brandName} SoundCloud player`}
                   src={soundCloudEmbedUrl}
                   allow="autoplay"
                   className="vinyl-sc-iframe"
-                  loading="lazy"
                 />
               </div>
             ) : (

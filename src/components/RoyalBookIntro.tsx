@@ -5,11 +5,12 @@ import royalCrestEmblem from '../assets/images/royal_crest_emblem_1798528876741.
 import royalEndpaperMarble from '../assets/images/royal_endpaper_marble_1798528877078.jpg';
 import type { SiteConfig } from '../data/portfolio';
 
-type IntroPhase = 'closed' | 'unsealing' | 'opening' | 'zooming' | 'done';
+type IntroPhase = 'closed' | 'unsealing' | 'opening' | 'zooming' | 'loading' | 'done';
 
 interface RoyalBookIntroProps {
   config: SiteConfig;
   reducedMotion: boolean;
+  onEntryStart?: () => void;
   onComplete: () => void;
 }
 
@@ -114,15 +115,54 @@ function playRoyalOpenAudio() {
   }
 }
 
-export function RoyalBookIntro({ config, reducedMotion, onComplete }: RoyalBookIntroProps) {
+function playPortalChime() {
+  try {
+    const AudioCtx =
+      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.04, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+    gain.connect(ctx.destination);
+
+    [440, 659.25].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.06);
+      osc.connect(gain);
+      osc.start(now + i * 0.06);
+      osc.stop(now + 1.0);
+    });
+
+    window.setTimeout(() => {
+      ctx.close().catch(() => {});
+    }, 1200);
+  } catch {
+    // Gracefully ignore blocked or unsupported Web Audio contexts
+  }
+}
+
+export function RoyalBookIntro({
+  config,
+  reducedMotion,
+  onEntryStart,
+  onComplete,
+}: RoyalBookIntroProps) {
   const [phase, setPhase] = useState<IntroPhase>('closed');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
   const [isLeaving, setIsLeaving] = useState<boolean>(false);
+  const [loadProgress, setLoadProgress] = useState<number>(0);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const bookWrapRef = useRef<HTMLDivElement | null>(null);
   const dustCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const timersRef = useRef<number[]>([]);
+  const loadRafRef = useRef<number>(0);
+  const entryFiredRef = useRef<boolean>(false);
   const phaseRef = useRef<IntroPhase>('closed');
 
   useEffect(() => {
@@ -137,8 +177,51 @@ export function RoyalBookIntro({ config, reducedMotion, onComplete }: RoyalBookI
       document.body.style.overflow = prevOverflow;
       timersRef.current.forEach((t) => window.clearTimeout(t));
       timersRef.current = [];
+      cancelAnimationFrame(loadRafRef.current);
     };
   }, []);
+
+  const triggerEntryStart = useCallback(() => {
+    if (entryFiredRef.current) return;
+    entryFiredRef.current = true;
+    onEntryStart?.();
+  }, [onEntryStart]);
+
+  // Smooth futuristic progress counter when entering the loading portal phase
+  useEffect(() => {
+    if (phase !== 'loading') return;
+    if (soundEnabled) {
+      playPortalChime();
+    }
+
+    const duration = 1120;
+    const start = performance.now();
+
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      // Crisp ease-out-quart curve so the rail accelerates then settles gracefully at 100%
+      const eased = 1 - Math.pow(1 - t, 3.6);
+      setLoadProgress(Math.round(eased * 100));
+
+      if (t < 1) {
+        loadRafRef.current = requestAnimationFrame(tick);
+      } else {
+        const settleTimer = window.setTimeout(() => {
+          triggerEntryStart();
+          setIsLeaving(true);
+          setPhase('done');
+          const doneTimer = window.setTimeout(() => {
+            onComplete();
+          }, 520);
+          timersRef.current.push(doneTimer);
+        }, 140);
+        timersRef.current.push(settleTimer);
+      }
+    };
+
+    loadRafRef.current = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(loadRafRef.current);
+  }, [onComplete, phase, soundEnabled, triggerEntryStart]);
 
   // Gentle golden dust motes floating in the candlelight chamber
   useEffect(() => {
@@ -237,13 +320,15 @@ export function RoyalBookIntro({ config, reducedMotion, onComplete }: RoyalBookI
     if (isLeaving) return;
     timersRef.current.forEach((t) => window.clearTimeout(t));
     timersRef.current = [];
+    cancelAnimationFrame(loadRafRef.current);
+    triggerEntryStart();
     setIsLeaving(true);
     setPhase('done');
     const doneTimer = window.setTimeout(() => {
       onComplete();
     }, reducedMotion ? 160 : 420);
     timersRef.current.push(doneTimer);
-  }, [isLeaving, onComplete, reducedMotion]);
+  }, [isLeaving, onComplete, reducedMotion, triggerEntryStart]);
 
   const openBook = useCallback(() => {
     if (phaseRef.current !== 'closed') return;
@@ -264,20 +349,15 @@ export function RoyalBookIntro({ config, reducedMotion, onComplete }: RoyalBookI
       wrap.style.setProperty('--tilt-y', '0deg');
     }
 
+    setLoadProgress(0);
     setPhase('unsealing');
 
     timersRef.current.push(
       window.setTimeout(() => setPhase('opening'), 360),
       window.setTimeout(() => setPhase('zooming'), 1720),
-      window.setTimeout(() => {
-        setIsLeaving(true);
-        setPhase('done');
-      }, 2120),
-      window.setTimeout(() => {
-        onComplete();
-      }, 2680)
+      window.setTimeout(() => setPhase('loading'), 2100)
     );
-  }, [onComplete, reducedMotion, skipIntro, soundEnabled]);
+  }, [reducedMotion, skipIntro, soundEnabled]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -547,6 +627,35 @@ export function RoyalBookIntro({ config, reducedMotion, onComplete }: RoyalBookI
         </button>
         <p className="royal-hint">Click the seal or press Enter to open</p>
       </div>
+
+      {/* Futuristic Minimal Portal Loading Scene */}
+      {phase === 'loading' || phase === 'done' ? (
+        <div
+          className={`royal-portal${isLeaving ? ' is-leaving' : ''}`}
+          aria-hidden={isLeaving}
+        >
+          <div className="royal-portal-shutter royal-portal-shutter-top" />
+          <div className="royal-portal-shutter royal-portal-shutter-bottom" />
+          <div className="royal-portal-grid" />
+          <div className="royal-portal-glow" />
+          <div className="royal-portal-scan" />
+
+          <div className="royal-portal-center">
+            <span className="royal-portal-brand">{config.brandName}</span>
+            <p className="royal-portal-title">{heroTitle}</p>
+
+            <div className="royal-portal-meter" role="progressbar" aria-valuenow={loadProgress} aria-valuemin={0} aria-valuemax={100}>
+              <div className="royal-portal-rail">
+                <div
+                  className="royal-portal-fill"
+                  style={{ transform: `scaleX(${loadProgress / 100})` }}
+                />
+              </div>
+              <span className="royal-portal-pct">{String(loadProgress).padStart(2, '0')}</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

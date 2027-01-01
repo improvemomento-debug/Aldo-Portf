@@ -2282,8 +2282,23 @@ section .sub {
 }
 
 .royal-stage.is-leaving {
+  pointer-events: none;
+}
+
+.royal-stage.phase-done {
+  background: transparent;
+}
+
+.royal-stage.phase-loading .royal-backdrop,
+.royal-stage.phase-done .royal-backdrop,
+.royal-stage.phase-done .royal-vignette,
+.royal-stage.phase-done .royal-dust,
+.royal-stage.phase-done .royal-topbar,
+.royal-stage.phase-loading .royal-scene,
+.royal-stage.phase-done .royal-scene {
   opacity: 0;
   pointer-events: none;
+  transition: opacity 0.28s ease;
 }
 
 .royal-backdrop {
@@ -3674,13 +3689,15 @@ section .sub {
 .vinyl-label {
   position: relative;
   z-index: 2;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #9b262a, #561013);
   border: 1px solid rgba(217, 181, 108, 0.72);
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 
@@ -3692,20 +3709,23 @@ section .sub {
 }
 
 .vinyl-label b {
+  position: absolute;
+  top: 7px;
   font-family: "Cormorant Garamond", Georgia, serif;
-  font-size: 16px;
+  font-size: 11px;
   font-weight: 700;
   color: #f3dc9f;
   line-height: 1;
 }
 
 .vinyl-hole {
-  position: absolute;
-  width: 6px;
-  height: 6px;
+  position: relative;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: #060403;
-  border: 1px solid rgba(217, 181, 108, 0.6);
+  border: 1px solid rgba(217, 181, 108, 0.65);
 }
 
 /* Tonearm pivots smoothly onto the spinning record */
@@ -3767,7 +3787,7 @@ section .sub {
 
 .vinyl-sc-iframe {
   width: 100%;
-  height: 124px;
+  height: 176px;
   border: 0;
   display: block;
 }
@@ -3796,4 +3816,358 @@ section .sub {
   }
 }
 
+/* ============================================================
+   Futuristic Minimal Portal Loading Scene
+   ============================================================ */
+.royal-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: auto;
+  animation: royalPortalEnter 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
 
+.royal-portal.is-leaving {
+  pointer-events: none;
+}
+
+@keyframes royalPortalEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.royal-portal-shutter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50.5%;
+  background: #050504;
+  transition: transform 0.54s cubic-bezier(0.76, 0, 0.24, 1);
+  will-change: transform;
+}
+
+.royal-portal-shutter-top {
+  top: 0;
+  border-bottom: 1px solid rgba(217, 181, 108, 0.2);
+}
+
+.royal-portal-shutter-bottom {
+  bottom: 0;
+  border-top: 1px solid rgba(217, 181, 108, 0.14);
+}
+
+.royal-portal.is-leaving .royal-portal-shutter-top {
+  transform: translateY(-102%);
+}
+
+.royal-portal.is-leaving .royal-portal-shutter-bottom {
+  transform: translateY(102%);
+}
+
+.royal-portal-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.32;
+  background-image:
+    linear-gradient(90deg, rgba(244, 241, 234, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(244, 241, 234, 0.03) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: radial-gradient(ellipse 72% 64% at 50% 50%, #000 10%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 72% 64% at 50% 50%, #000 10%, transparent 100%);
+  transition: opacity 0.28s ease;
+}
+
+.royal-portal-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle 420px at 50% 50%, rgba(217, 181, 108, 0.14), rgba(244, 241, 234, 0.04) 44%, transparent 72%);
+  transition: opacity 0.28s ease;
+}
+
+.royal-portal-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  top: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent 5%, rgba(217, 181, 108, 0.65) 50%, transparent 95%);
+  box-shadow: 0 0 24px rgba(217, 181, 108, 0.35);
+  animation: royalPortalScan 1.15s cubic-bezier(0.32, 0, 0.2, 1) infinite;
+  transition: opacity 0.24s ease;
+}
+
+@keyframes royalPortalScan {
+  0% {
+    transform: translateY(8vh);
+    opacity: 0;
+  }
+  20%,
+  75% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(92vh);
+    opacity: 0;
+  }
+}
+
+.royal-portal.is-leaving .royal-portal-grid,
+.royal-portal.is-leaving .royal-portal-glow,
+.royal-portal.is-leaving .royal-portal-scan {
+  opacity: 0;
+}
+
+.royal-portal-center {
+  position: relative;
+  z-index: 3;
+  width: min(460px, 84vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  transition: opacity 0.24s ease, transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.royal-portal.is-leaving .royal-portal-center {
+  opacity: 0;
+  transform: scale(1.06);
+}
+
+.royal-portal-brand {
+  font-family: var(--royal-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #e4c98e;
+  animation: futuristicUp 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+
+.royal-portal-title {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(28px, 6.2vw, 48px);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  color: var(--bone);
+  text-transform: uppercase;
+  animation: futuristicUp 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both;
+}
+
+.royal-portal-meter {
+  margin-top: 14px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 14px;
+  animation: futuristicUp 0.56s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+.royal-portal-rail {
+  position: relative;
+  height: 1px;
+  width: 100%;
+  background: rgba(244, 241, 234, 0.16);
+  overflow: hidden;
+}
+
+.royal-portal-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #b89248 0%, #f4f1ea 100%);
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+.royal-portal-pct {
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+  text-align: right;
+}
+
+/* ============================================================
+   Staggered Futuristic Home Landing Entrance
+   ============================================================ */
+@keyframes futuristicDown {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes futuristicUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes futuristicLetter {
+  from {
+    opacity: 0;
+    transform: translateY(58px) scale(0.96);
+    filter: blur(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+@keyframes futuristicShutter {
+  0% {
+    opacity: 0;
+    clip-path: inset(100% 0 0 0);
+    transform: translateY(18px) scale(1.04);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes futuristicEdgeSweep {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+
+/* Pre-entry resting state while the royal book & portal loader are active */
+.top.home-pre-entry,
+nav.tabs.home-pre-entry,
+footer.home-pre-entry {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hero.is-pre-entry .l,
+.hero.is-pre-entry .hero-portrait-slot,
+.hero.is-pre-entry .meta p,
+.hero.is-pre-entry .status,
+.hero.is-pre-entry .row .btn {
+  opacity: 0;
+  animation: none;
+}
+
+/* Revealed futuristic sequence */
+.top.home-entering {
+  animation: futuristicDown 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both;
+}
+
+nav.tabs.home-entering {
+  animation: futuristicDown 0.62s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both;
+}
+
+footer.home-entering {
+  animation: futuristicUp 0.68s cubic-bezier(0.16, 1, 0.3, 1) 0.78s both;
+}
+
+.hero.is-revealed .l {
+  animation: futuristicLetter 0.72s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero.is-revealed .hero-portrait-slot {
+  position: relative;
+  animation: futuristicShutter 0.78s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both;
+}
+
+.hero.is-revealed .hero-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(242, 217, 153, 0.34) 48%,
+    rgba(244, 241, 234, 0.58) 50%,
+    transparent 56%
+  );
+  animation: futuristicEdgeSweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.34s both;
+}
+
+.hero.is-revealed .meta p {
+  animation: futuristicUp 0.66s cubic-bezier(0.16, 1, 0.3, 1) 0.48s both;
+}
+
+.hero.is-revealed .status {
+  animation: futuristicUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) 0.58s both;
+}
+
+.hero.is-revealed .row .btn:nth-child(1) {
+  animation: futuristicUp 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.66s both;
+}
+
+.hero.is-revealed .row .btn:nth-child(2) {
+  animation: futuristicUp 0.58s cubic-bezier(0.16, 1, 0.3, 1) 0.74s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .royal-portal,
+  .royal-portal-scan,
+  .royal-portal-brand,
+  .royal-portal-title,
+  .royal-portal-meter,
+  .top.home-entering,
+  nav.tabs.home-entering,
+  footer.home-entering,
+  .hero.is-revealed .l,
+  .hero.is-revealed .hero-portrait-slot,
+  .hero.is-revealed .hero-photo::after,
+  .hero.is-revealed .meta p,
+  .hero.is-revealed .status,
+  .hero.is-revealed .row .btn {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+  }
+  .royal-portal-shutter {
+    transition: none;
+  }
+}

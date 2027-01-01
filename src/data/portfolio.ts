@@ -629,6 +629,6 @@ export function isSoundCloudUrl(raw: string): boolean {
 export function getSoundCloudEmbedUrl(raw: string): string {
   const safe = sanitizeUrl(raw);
   if (!safe || !isSoundCloudUrl(safe)) return '';
-  return `https://w.soundcloud.com/player/?url=${encodeURIComponent(safe)}&color=%23d9b56c&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false`;
+  return `https://w.soundcloud.com/player/?url=${encodeURIComponent(safe)}&color=%23d9b56c&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&show_artwork=true&visual=true`;
 }
 

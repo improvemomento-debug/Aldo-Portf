@@ -47,6 +47,12 @@ const PAGE_CHAPTERS: Record<PageId, string> = {
 function PortfolioApp() {
   const [activePage, setActivePage] = useState<PageId>(getInitialPage);
   const [showBookIntro, setShowBookIntro] = useState<boolean>(() => getInitialPage() === 'home');
+  const [homeEntered, setHomeEntered] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return getInitialPage() !== 'home' || reduced;
+  });
+  const [homeAnimKey, setHomeAnimKey] = useState<number>(0);
   const [curtainLabel, setCurtainLabel] = useState<string>('');
   const [curtainChapter, setCurtainChapter] = useState<string>('');
   const [curtainActive, setCurtainActive] = useState<boolean>(false);
@@ -146,6 +152,10 @@ function PortfolioApp() {
     const onHashChange = () => {
       const nextPage = normalizeHashToPage(window.location.hash.slice(1));
       if (!nextPage) return;
+      if (nextPage !== 'home') {
+        setShowBookIntro(false);
+        setHomeEntered(true);
+      }
       navigateTo(nextPage, false);
     };
     window.addEventListener('hashchange', onHashChange);
@@ -166,6 +176,7 @@ function PortfolioApp() {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') {
         e.preventDefault();
         setShowBookIntro(false);
+        setHomeEntered(true);
         navigateTo('cms');
       }
     };
@@ -274,12 +285,20 @@ function PortfolioApp() {
     return false;
   };
 
+  const homeEntryClass =
+    activePage === 'home' && !reducedMotion
+      ? homeEntered
+        ? 'home-entering'
+        : 'home-pre-entry'
+      : '';
+
   return (
     <>
       <div id="bar" ref={barRef} aria-hidden="true" />
 
       <header
-        className="top"
+        key={`top-${homeAnimKey}`}
+        className={`top ${homeEntryClass}`.trim()}
         style={{ ['--brand-size' as string]: `${siteConfig.fontSizes.brand}px` }}
       >
         <a
@@ -297,7 +316,11 @@ function PortfolioApp() {
         </a>
       </header>
 
-      <nav className="tabs" aria-label="Main navigation">
+      <nav
+        key={`nav-${homeAnimKey}`}
+        className={`tabs ${homeEntryClass}`.trim()}
+        aria-label="Main navigation"
+      >
         <div className="wrap">
           <ul>
             {NAV_ITEMS.map((item) => (
@@ -322,6 +345,8 @@ function PortfolioApp() {
         <div className={`page${activePage === 'home' ? ' on' : ''}`} id="p-home">
           <HeroSection
             active={activePage === 'home'}
+            revealed={homeEntered}
+            replayKey={homeAnimKey}
             reducedMotion={reducedMotion}
             config={siteConfig}
             onNavigate={(page) => navigateTo(page)}
@@ -371,7 +396,11 @@ function PortfolioApp() {
         </div>
       </main>
 
-      <footer style={{ ['--footer-size' as string]: `${siteConfig.fontSizes.footerText}px` }}>
+      <footer
+        key={`ft-${homeAnimKey}`}
+        className={homeEntryClass || undefined}
+        style={{ ['--footer-size' as string]: `${siteConfig.fontSizes.footerText}px` }}
+      >
         <div className="wrap">
           <span className="select-none" onClick={() => handleSecretTap()}>
             {siteConfig.footerText}
@@ -384,6 +413,8 @@ function PortfolioApp() {
                 if (activePage !== 'home') {
                   navigateTo('home');
                 }
+                setHomeEntered(false);
+                setHomeAnimKey((k) => k + 1);
                 setShowBookIntro(true);
               }}
             >
@@ -398,9 +429,14 @@ function PortfolioApp() {
 
       {showBookIntro ? (
         <RoyalBookIntro
+          key={`intro-${homeAnimKey}`}
           config={siteConfig}
           reducedMotion={reducedMotion}
-          onComplete={() => setShowBookIntro(false)}
+          onEntryStart={() => setHomeEntered(true)}
+          onComplete={() => {
+            setHomeEntered(true);
+            setShowBookIntro(false);
+          }}
         />
       ) : null}
 
